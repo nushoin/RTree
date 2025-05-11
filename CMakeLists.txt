@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.14)
 project(RTree)
 
 add_library(RTree INTERFACE)
-target_include_directories(RTree INTERFACE RTree.h)
+target_include_directories(RTree INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
 option(ENABLE_TESTING ON)
 
