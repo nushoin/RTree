@@ -360,6 +360,7 @@ protected:
   void DisconnectBranch(Node* a_node, int a_index);
   int PickBranch(const Rect* a_rect, Node* a_node);
   Rect CombineRect(const Rect* a_rectA, const Rect* a_rectB);
+  void IncludeRect(Rect* a_accum, const Rect* a_other);
   void SplitNode(Node* a_node, const Branch* a_branch, Node** a_newNode);
   ELEMTYPEREAL RectSphericalVolume(Rect* a_rect);
   ELEMTYPEREAL RectVolume(Rect* a_rect);
@@ -1166,7 +1167,7 @@ typename RTREE_QUAL::Rect RTREE_QUAL::NodeCover(Node* a_node)
   Rect rect = a_node->m_branch[0].m_rect;
   for(int index = 1; index < a_node->m_count; ++index)
   {
-     rect = CombineRect(&rect, &(a_node->m_branch[index].m_rect));
+    IncludeRect(&rect, &(a_node->m_branch[index].m_rect));
   }
 
   return rect;
@@ -1263,17 +1264,25 @@ typename RTREE_QUAL::Rect RTREE_QUAL::CombineRect(const Rect* a_rectA, const Rec
 {
   RTREE_ASSERT(a_rectA && a_rectB);
 
-  Rect newRect;
+  Rect newRect = *a_rectA;
 
-  for(int index = 0; index < NUMDIMS; ++index)
-  {
-    newRect.m_min[index] = RTREE_MIN(a_rectA->m_min[index], a_rectB->m_min[index]);
-    newRect.m_max[index] = RTREE_MAX(a_rectA->m_max[index], a_rectB->m_max[index]);
-  }
+  IncludeRect(&newRect, a_rectB);
 
   return newRect;
 }
 
+
+// Update a rectangle to include another
+RTREE_TEMPLATE
+void RTREE_QUAL::IncludeRect(Rect* a_accum, const Rect* a_other)
+{
+  RTREE_ASSERT(a_accum && a_other);
+
+  for (int index = 0; index < NUMDIMS; ++index) {
+    a_accum->m_min[index] = RTREE_MIN(a_accum->m_min[index], a_other->m_min[index]);
+    a_accum->m_max[index] = RTREE_MAX(a_accum->m_max[index], a_other->m_max[index]);
+  }
+}
 
 
 // Split a node.
@@ -1393,7 +1402,7 @@ void RTREE_QUAL::GetBranches(Node* a_node, const Branch* a_branch, PartitionVars
   a_parVars->m_coverSplit = a_parVars->m_branchBuf[0].m_rect;
   for(int index=1; index < MAXNODES+1; ++index)
   {
-    a_parVars->m_coverSplit = CombineRect(&a_parVars->m_coverSplit, &a_parVars->m_branchBuf[index].m_rect);
+    IncludeRect(&a_parVars->m_coverSplit, &a_parVars->m_branchBuf[index].m_rect);
   }
   a_parVars->m_coverSplitArea = CalcRectVolume(&a_parVars->m_coverSplit);
 }
